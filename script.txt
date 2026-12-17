@@ -1,731 +1,448 @@
 (() => {
   'use strict';
 
+  /* ============================================================
+     ВАШИ РАБОТЫ — редактируйте только этот массив.
+     src    — путь к видео (mp4/webm), например 'video/dust.mp4'
+              или ссылка YouTube/Vimeo embed: 'https://www.youtube.com/embed/ID'
+     poster — путь к обложке (jpg/png/webp), необязательно
+     cat    — ad (реклама) | clip (клип) | story (история)
+     Пока src пустой, на карточке показывается заглушка.
+     ============================================================ */
+  const CONTACT_EMAIL = 'howdy@wildcut.studio';
+  const WORKS = [
+    { title: 'ПЫЛЬ И НЕОН', cat: 'ad', type: 'Реклама', year: '2026', len: '00:45', size: 'wide', color: '#6b3322', src: '', poster: '', text: 'Здесь будет описание проекта: задача, ваша роль и результат.' },
+    { title: 'ПОСЛЕ ПОЛУНОЧИ', cat: 'clip', type: 'Клип', year: '2025', len: '02:47', size: 'narrow', color: '#2f2a3a', src: '', poster: '', text: 'Здесь будет описание проекта: задача, ваша роль и результат.' },
+    { title: 'НА ЗАПАД', cat: 'story', type: 'История', year: '2025', len: '04:12', size: 'narrow', color: '#35544f', src: '', poster: '', text: 'Здесь будет описание проекта: задача, ваша роль и результат.' },
+    { title: 'ЧЁРНОЕ ЗОЛОТО', cat: 'ad', type: 'Реклама', year: '2026', len: '00:30', size: 'wide', color: '#4a2f22', src: '', poster: '', text: 'Здесь будет описание проекта: задача, ваша роль и результат.' }
+  ];
+
   const root = document.documentElement;
-  const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let reduceMotion = reduceMotionQuery.matches;
-  const $ = (selector, context = document) => context.querySelector(selector);
-  const $$ = (selector, context = document) => [...context.querySelectorAll(selector)];
-  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-  const pad = (value) => String(value).padStart(2, '0');
-  const icon = (name) => `<svg aria-hidden="true"><use href="#icon-${name}"/></svg>`;
+  const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const pad = (n, l = 2) => String(n).padStart(l, '0');
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const icon = (n) => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
-  root.classList.add('js');
-  requestAnimationFrame(() => root.classList.add('is-ready'));
+  requestAnimationFrame(() => root.classList.add('ready'));
 
-  reduceMotionQuery.addEventListener('change', (event) => {
-    reduceMotion = event.matches;
-    if (reduceMotion) $$('.reveal').forEach((item) => item.classList.add('visible'));
-  });
-
-  /* Theme */
-  const themeToggle = $('.theme-toggle');
-  const themeColor = $('meta[name="theme-color"]');
-
-  function applyTheme(theme, save = false) {
-    const safeTheme = theme === 'dark' ? 'dark' : 'light';
-    root.dataset.theme = safeTheme;
-    themeColor?.setAttribute('content', safeTheme === 'dark' ? '#252620' : '#f1eadb');
-    if (themeToggle) {
-      const nextTheme = safeTheme === 'dark' ? 'дневную' : 'ночную';
-      themeToggle.setAttribute('aria-label', `Включить ${nextTheme} тему`);
-      themeToggle.setAttribute('aria-pressed', String(safeTheme === 'dark'));
-      themeToggle.title = `Включить ${nextTheme} тему`;
-    }
-    if (save) {
-      try { localStorage.setItem('wildcut-theme', safeTheme); } catch (_) { /* Private mode */ }
-    }
+  /* ---------- Toast ---------- */
+  const toast = $('#toast');
+  let toastT = 0;
+  function say(msg, err = false) {
+    $('span', toast).textContent = msg;
+    toast.classList.toggle('err', err);
+    toast.hidden = false;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => { toast.hidden = true; }, 2800);
   }
 
+  /* ---------- Theme ---------- */
+  const themeBtn = $('.theme-toggle');
+  const metaTheme = $('meta[name="theme-color"]');
+  function applyTheme(t, save) {
+    const v = t === 'dark' ? 'dark' : 'light';
+    root.dataset.theme = v;
+    metaTheme?.setAttribute('content', v === 'dark' ? '#252620' : '#f1eadb');
+    themeBtn?.setAttribute('aria-pressed', String(v === 'dark'));
+    if (save) { try { localStorage.setItem('wildcut-theme', v); } catch (_) {} }
+  }
   applyTheme(root.dataset.theme);
-  themeToggle?.addEventListener('click', () => {
-    applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark', true);
-  });
-  window.addEventListener('storage', (event) => {
-    if (event.key === 'wildcut-theme' && ['light', 'dark'].includes(event.newValue)) {
-      applyTheme(event.newValue);
+  themeBtn?.addEventListener('click', () => applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark', true));
+
+  /* ---------- Header, progress, parallax ---------- */
+  const bar = $('.scroll-progress span');
+  const barStar = $('.scroll-progress svg');
+  const navLinks = $$('.nav a');
+  const sections = ['works', 'about', 'contact'].map((id) => document.getElementById(id)).filter(Boolean);
+  const layers = { sun: $('.l-sun'), far: $('.l-far'), mid: $('.l-mid'), near: $('.l-near') };
+  let ticking = false;
+
+  function onScroll() {
+    const y = window.scrollY;
+    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    const p = clamp(y / max, 0, 1);
+    if (bar) bar.style.transform = `scaleX(${p})`;
+    if (barStar) { barStar.style.left = `${p * 100}%`; barStar.style.rotate = `${p * 1440}deg`; }
+    const marker = y + innerHeight * 0.35;
+    let cur = '';
+    sections.forEach((s) => { if (s.offsetTop <= marker) cur = s.id; });
+    navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#${cur}`));
+    if (!mq.matches && y < innerHeight * 1.2) {
+      if (layers.sun) layers.sun.style.transform = `translateY(${y * 0.18}px)`;
+      if (layers.far) layers.far.style.transform = `translateY(${y * 0.1}px)`;
+      if (layers.mid) layers.mid.style.transform = `translateY(${y * 0.05}px)`;
     }
-  });
+    ticking = false;
+  }
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  addEventListener('resize', onScroll);
+  onScroll();
 
-  /* Navigation and scroll lock */
-  const menuButton = $('.menu-toggle');
-  const mobileMenu = $('#mobile-menu');
-  const header = $('.site-header');
-  let menuTimer = 0;
-
-  function syncScrollLock() {
-    document.body.classList.toggle('dialog-open', Boolean($('dialog[open]')));
+  /* ---------- Reveal ---------- */
+  function setupReveal() {
+    const items = $$('.heading,.filters,.work,.duel-inner,.wanted-wrap,.about-copy,.contact-copy,.brief');
+    items.forEach((i) => i.classList.add('reveal'));
+    if (mq.matches || !('IntersectionObserver' in window)) { items.forEach((i) => i.classList.add('visible')); return; }
+    const io = new IntersectionObserver((es, o) => es.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); o.unobserve(e.target); }
+    }), { threshold: 0.08, rootMargin: '0px 0px -30px' });
+    items.forEach((i) => io.observe(i));
   }
 
-  function openMenu() {
-    if (!menuButton || !mobileMenu) return;
-    clearTimeout(menuTimer);
-    mobileMenu.hidden = false;
-    menuButton.setAttribute('aria-expanded', 'true');
-    menuButton.setAttribute('aria-label', 'Закрыть меню');
-    document.body.classList.add('menu-open');
-    requestAnimationFrame(() => mobileMenu.classList.add('is-open'));
-  }
-
-  function closeMenu(immediate = false) {
-    if (!menuButton || !mobileMenu) return;
-    clearTimeout(menuTimer);
-    mobileMenu.classList.remove('is-open');
-    menuButton.setAttribute('aria-expanded', 'false');
-    menuButton.setAttribute('aria-label', 'Открыть меню');
-    document.body.classList.remove('menu-open');
-    const finish = () => { mobileMenu.hidden = true; };
-    if (immediate || reduceMotion) finish();
-    else menuTimer = window.setTimeout(finish, 230);
-  }
-
-  menuButton?.addEventListener('click', () => {
-    if (menuButton.getAttribute('aria-expanded') === 'true') closeMenu();
-    else openMenu();
+  /* ---------- Stat counters ---------- */
+  $$('[data-count]').forEach((el) => {
+    const end = Number(el.dataset.count), suf = el.dataset.suffix || '';
+    if (mq.matches) { el.textContent = end + suf; return; }
+    const t0 = performance.now() + 300, dur = 1400;
+    const step = (t) => {
+      const k = clamp((t - t0) / dur, 0, 1);
+      el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))) + suf;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   });
-  $$('#mobile-menu a').forEach((link) => link.addEventListener('click', () => closeMenu(true)));
-  document.addEventListener('click', (event) => {
-    if (menuButton?.getAttribute('aria-expanded') === 'true' && !header?.contains(event.target)) closeMenu();
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && menuButton?.getAttribute('aria-expanded') === 'true') {
-      closeMenu();
-      menuButton.focus();
+
+  /* ---------- Clock / year ---------- */
+  const msk = $('#msk');
+  function tick() {
+    if (!msk) return;
+    try {
+      msk.textContent = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+    } catch (_) {
+      msk.textContent = new Date(Date.now() + 10800000).toISOString().slice(11, 16);
     }
-  });
-  window.addEventListener('resize', () => {
-    if (window.innerWidth > 900 && menuButton?.getAttribute('aria-expanded') === 'true') closeMenu(true);
-  });
+  }
+  tick(); setInterval(tick, 30000);
+  const yr = $('#year'); if (yr) yr.textContent = new Date().getFullYear();
 
-  /* Scroll progress, active section and header */
-  const progressBar = $('.scroll-progress span');
-  const navigationLinks = $$('.desktop-nav a');
-  const trackedSections = ['works', 'about', 'services', 'contact']
-    .map((id) => document.getElementById(id)).filter(Boolean);
-  let scrollTicking = false;
+  /* ============================================================
+     СТОЛ МОНТАЖА: нож режет клипы, «двигать» переставляет, линейка — перемотка
+     ============================================================ */
+  const deck = $('#deck');
+  const tracksEl = $('#tracks');
+  const ruler = $('#ruler');
+  const playhead = $('#playhead');
+  const razorLine = $('#razor-line');
+  const timecode = $('#timecode');
+  const cutsEl = $('#cuts');
+  const TOTAL = 30; // секунд на линейке
 
-  function updateScrollUI() {
-    const scrollTop = window.scrollY;
-    const available = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    if (progressBar) progressBar.style.transform = `scaleX(${clamp(scrollTop / available, 0, 1)})`;
-    header?.classList.toggle('is-scrolled', scrollTop > 18);
+  const INITIAL = [
+    [{ l: 0, w: 38, c: 'rust', t: 'ПОГОНЯ' }, { l: 38, w: 26, c: 'gold', t: 'ПУСТЫНЯ' }, { l: 64, w: 36, c: 'sage', t: 'ФИНАЛ' }],
+    [{ l: 6, w: 30, c: 'sky', t: 'НЕБО' }, { l: 40, w: 28, c: 'wine', t: 'ТИТРЫ' }],
+    [{ l: 0, w: 100, c: 'gold', t: '♪ САУНДТРЕК', wave: true }]
+  ];
+  let cuts = 0, tool = 'razor', phPos = 24;
 
-    let current = '';
-    const marker = scrollTop + window.innerHeight * 0.34;
-    trackedSections.forEach((section) => {
-      if (section.offsetTop <= marker) current = section.id;
+  function makeClip(d) {
+    const el = document.createElement('div');
+    el.className = `clip c-${d.c}${d.wave ? ' wave' : ''}`;
+    el.style.left = d.l + '%'; el.style.width = d.w + '%';
+    el.dataset.title = d.t; el.textContent = d.t;
+    return el;
+  }
+  function buildDeck() {
+    $$('.track', tracksEl).forEach((t) => t.remove());
+    INITIAL.forEach((row) => {
+      const tr = document.createElement('div');
+      tr.className = 'track';
+      row.forEach((d) => tr.append(makeClip(d)));
+      tracksEl.insertBefore(tr, razorLine);
     });
-    navigationLinks.forEach((link) => {
-      const active = link.getAttribute('href') === `#${current}`;
-      link.classList.toggle('active', active);
-      if (active) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    });
-    scrollTicking = false;
+    cuts = 0; updateCuts();
   }
-
-  window.addEventListener('scroll', () => {
-    if (!scrollTicking) {
-      scrollTicking = true;
-      requestAnimationFrame(updateScrollUI);
-    }
-  }, { passive: true });
-  window.addEventListener('resize', updateScrollUI);
-  updateScrollUI();
-
-  /* Reveal on scroll */
-  const revealItems = $$('.reveal');
-  if (reduceMotion || !('IntersectionObserver' in window)) {
-    revealItems.forEach((item) => item.classList.add('visible'));
-  } else {
-    const revealObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.08, rootMargin: '0px 0px -35px' });
-    revealItems.forEach((item) => revealObserver.observe(item));
+  function updateCuts() {
+    cutsEl.textContent = `Резов: ${cuts}`;
+    if (cuts === 10) say('10 резов! Вы почти монтажёр.');
   }
-
-  /* PROJECT DATA */
-  const projects = {
-    dust: {
-      index: '01', title: 'ПЫЛЬ И НЕОН', year: '2026',
-      format: 'Специальная реклама · 00:45', service: 'Реклама / бренд',
-      role: 'Монтаж, цветокоррекция, звук',
-      description: 'Динамичный рекламный фильм о встрече классического автомобиля и ночного города. Векторная афиша передаёт контраст тёплой пыли и холодного неона, заложенный в визуальный ритм ролика.',
-      tags: ['Реклама', 'Ритмический монтаж', 'Цвет', 'Sound design'],
-      task: 'Собрать 45 секунд из съёмок с разным темпом и сохранить ощущение дороги, не превращая ролик в бессмысленную нарезку.',
-      solution: 'Разделил историю на три движения: тишина, разгон и неоновый финал. Смонтировал переходы по движению, выстроил саунд-акценты и объединил материал тёплым плёночным цветом.'
-    },
-    midnight: {
-      index: '02', title: 'ПОСЛЕ ПОЛУНОЧИ', year: '2025',
-      format: 'Музыкальный клип · 02:47', service: 'Музыкальный клип',
-      role: 'Монтаж, VFX, финишинг',
-      description: 'Камерный музыкальный клип, в котором сдержанная сценография постепенно раскрывается вместе с треком. Главный герой — не декорация, а исполнитель и его внутренний темп.',
-      tags: ['Клип', 'Монтаж в бит', 'VFX', 'Композитинг'],
-      task: 'Удержать внимание почти три минуты при ограниченном наборе планов и не перегрузить лирическую песню эффектами.',
-      solution: 'Построил монтаж на дыхании исполнителя, оставил длинные ноты в длинных планах и добавил точечный композитинг только там, где музыка меняет состояние.'
-    },
-    west: {
-      index: '03', title: 'НА ЗАПАД', year: '2025',
-      format: 'Тревел-фильм · 04:12', service: 'YouTube / история',
-      role: 'Драматургия, монтаж, саунд-дизайн',
-      description: 'Тревел-история о дороге без навигатора: поезда, горные тропы и случайные разговоры складываются в личный дневник путешествия.',
-      tags: ['Тревел', 'Драматургия', 'Звук', 'Цвет'],
-      task: 'Найти цельную историю в материале десятидневной поездки и связать несопоставимые по свету и качеству источники.',
-      solution: 'Сгруппировал материал вокруг смены состояний героя, добавил закадровую структуру и собрал непрерывный звуковой ландшафт дороги.'
-    },
-    coffee: {
-      index: '04', title: 'ЧЁРНОЕ ЗОЛОТО', year: '2026',
-      format: 'Реклама продукта · 00:30', service: 'Реклама / бренд',
-      role: 'Монтаж, моушн-дизайн, цвет',
-      description: 'Продуктовый ролик для тёмной обжарки: тактильный, лаконичный и построенный вокруг звука открывающейся пачки, падающих зёрен и первого глотка.',
-      tags: ['Продукт', 'Моушн', 'Цвет', 'Версии для соцсетей'],
-      task: 'Сделать упаковку главным героем и передать вкус без длинных текстовых объяснений, подготовив ролик для трёх площадок.',
-      solution: 'Смонтировал крупные планы как последовательность тактильных действий, оживил элементы этикетки и адаптировал композицию для 16:9, 1:1 и 9:16.'
-    },
-    rodeo: {
-      index: '05', title: 'НЕОНОВОЕ РОДЕО', year: '2025',
-      format: 'Музыкальный визуалайзер · 01:56', service: 'Музыкальный клип',
-      role: 'Моушн-дизайн, VFX, монтаж',
-      description: 'Неоновый визуалайзер на стыке вестерна и электронной музыки. Графика реагирует на ритм, а силуэт лошади становится узнаваемым знаком релиза.',
-      tags: ['Визуалайзер', 'Моушн', 'VFX', 'Loop'],
-      task: 'Создать запоминающийся визуальный образ без съёмочного материала и сохранить читаемость на небольшом экране телефона.',
-      solution: 'Разработал систему светящихся контуров и крупных силуэтов, синхронизировал импульсы с басом и собрал бесшовный цикл для соцсетей.'
-    },
-    lastcut: {
-      index: '06', title: 'ПОСЛЕДНИЙ КАДР', year: '2024',
-      format: 'Документальный фильм · 12:08', service: 'YouTube / история',
-      role: 'Смысловой монтаж, звук',
-      description: 'Небольшой документальный портрет фотографа, который закрывает свою лабораторию. Фильм о профессии, памяти и праве оставить последний кадр за собой.',
-      tags: ['Документалистика', 'Интервью', 'Архив', 'Звук'],
-      task: 'Собрать короткий фильм из двухчасового интервью и семейного архива, не потеряв интонацию и достоинство героя.',
-      solution: 'Убрал повторы, сохранил живые паузы и построил повествование вокруг трёх фотографий. Архивные шумы стали связующей частью звуковой дорожки.'
-    }
+  function setPlayhead(pct) {
+    phPos = clamp(pct, 0, 100);
+    playhead.style.left = phPos + '%';
+    const s = phPos / 100 * TOTAL;
+    timecode.textContent = `00:${pad(Math.floor(s))}:${pad(Math.floor((s % 1) * 24))}`;
+  }
+  const pctOf = (clientX, el) => {
+    const r = el.getBoundingClientRect();
+    return clamp((clientX - r.left) / r.width * 100, 0, 100);
   };
 
-  /* CASES */
-  const caseDialog = $('#case-dialog');
-  const caseMedia = $('.case-media');
-
-  function showDialog(dialog) {
-    if (!dialog) return;
-    closeMenu(true);
-    if (!dialog.open) dialog.showModal();
-    syncScrollLock();
-  }
-
-  $$('dialog').forEach((dialog) => {
-    dialog.addEventListener('close', syncScrollLock);
-    dialog.addEventListener('click', (event) => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      const outside = event.clientX < rect.left || event.clientX > rect.right ||
-        event.clientY < rect.top || event.clientY > rect.bottom;
-      if (outside) dialog.close();
-    });
-  });
-  $$('.dialog-close').forEach((button) => {
-    button.addEventListener('click', () => button.closest('dialog')?.close());
-  });
-
-  function openCase(key) {
-    const data = projects[key];
-    const source = $(`.project-open[data-project="${key}"]`);
-    const poster = source?.querySelector('.project-media > svg')?.cloneNode(true);
-    if (!data || !caseDialog || !caseMedia || !poster) return;
-
-    poster.removeAttribute('aria-hidden');
-    poster.setAttribute('role', 'img');
-    poster.setAttribute('aria-label', `${data.title} — авторская векторная афиша`);
-    poster.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-    caseMedia.replaceChildren(poster);
-    caseDialog.dataset.activeProject = key;
-    $('.case-index', caseDialog).textContent = data.index;
-    $('#case-title').textContent = data.title;
-    $('.case-description', caseDialog).textContent = data.description;
-    $('.case-role', caseDialog).textContent = data.role;
-    $('.case-format', caseDialog).textContent = data.format;
-    $('.case-year', caseDialog).textContent = data.year;
-    $('.case-task', caseDialog).textContent = data.task;
-    $('.case-solution', caseDialog).textContent = data.solution;
-
-    const tags = $('.case-tags', caseDialog);
-    tags.replaceChildren(...data.tags.map((tag) => {
-      const element = document.createElement('span');
-      element.textContent = tag;
-      return element;
-    }));
-    caseDialog.scrollTop = 0;
-    showDialog(caseDialog);
-  }
-
-  $$('.project-open').forEach((button) => {
-    button.addEventListener('click', () => openCase(button.dataset.project));
-  });
-  $('.case-contact')?.addEventListener('click', () => {
-    const key = caseDialog?.dataset.activeProject;
-    const data = projects[key];
-    caseDialog?.close();
-    if (data) goToBrief(data.service, `Хочу проект, похожий на «${data.title}».`);
-  });
-
-  /* SHOWREEL */
-  const reelDialog = $('#reel-dialog');
-  const reelScreen = $('.reel-screen');
-  const reelFrames = $('.reel-frames');
-  const reelOverlay = $('.reel-overlay');
-  const reelProgress = $('.reel-progress');
-  const reelCurrent = $('.reel-current');
-  const reelPlay = $('.reel-play');
-  const reelBigPlay = $('.reel-big-play');
-  const REEL_DURATION = 20;
-  const reelScenes = [
-    { project: 'dust', title: 'СМЕЛЫЕ ИСТОРИИ', caption: 'ДИНАМИЧНЫЙ МОНТАЖ' },
-    { project: 'midnight', title: 'ТОЧНЫЙ РИТМ', caption: 'МУЗЫКА · ДЫХАНИЕ · ПАУЗА' },
-    { project: 'west', title: 'ЖИВЫЕ МАРШРУТЫ', caption: 'ДРАМАТУРГИЯ · ЗВУК · ЦВЕТ' },
-    { project: 'rodeo', title: 'ДИКИЙ ВАЙБ', caption: 'МОУШН · VFX · ФИНИШИНГ' }
-  ];
-  let reelTime = 0;
-  let reelPlaying = false;
-  let reelSceneIndex = -1;
-  let reelLastTimestamp = 0;
-  let reelRaf = 0;
-
-  reelScenes.forEach((scene, index) => {
-    const source = $(`.project-open[data-project="${scene.project}"] .project-media > svg`);
-    if (!source || !reelFrames) return;
-    const frame = document.createElement('div');
-    const poster = source.cloneNode(true);
-    frame.className = 'reel-frame';
-    frame.dataset.scene = String(index);
-    poster.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-    poster.removeAttribute('aria-hidden');
-    frame.append(poster);
-    reelFrames.append(frame);
-    scene.frame = frame;
-  });
-
-  function renderReel() {
-    if (!reelDialog) return;
-    const index = Math.min(reelScenes.length - 1, Math.floor(reelTime / 5));
-    const scene = reelScenes[index];
-    if (!scene) return;
-    if (index !== reelSceneIndex) {
-      reelScenes.forEach((item, itemIndex) => item.frame?.classList.toggle('active', itemIndex === index));
-      reelSceneIndex = index;
-      $('.reel-chapter', reelDialog).textContent = `${pad(index + 1)} / ${pad(reelScenes.length)}`;
-      $('#reel-title').textContent = scene.title;
-      $('.reel-caption', reelDialog).textContent = scene.caption;
-      if (!reduceMotion && typeof reelOverlay?.animate === 'function') {
-        reelOverlay.animate([
-          { opacity: 0, transform: 'translateY(12px)' },
-          { opacity: 1, transform: 'translateY(0)' }
-        ], { duration: 450, easing: 'ease-out' });
-      }
-    }
-    const activePoster = scene.frame?.querySelector('svg');
-    if (activePoster && !reduceMotion) activePoster.style.animationDelay = `${-(reelTime - index * 5)}s`;
-    if (reelProgress) {
-      reelProgress.value = String(reelTime);
-      reelProgress.style.setProperty('--progress', `${reelTime / REEL_DURATION * 100}%`);
-      reelProgress.setAttribute('aria-valuetext', `${reelTime.toFixed(1)} секунды из ${REEL_DURATION}`);
-    }
-    if (reelCurrent) reelCurrent.textContent = `00:${pad(Math.floor(reelTime))}`;
-  }
-
-  function setReelTime(value) {
-    reelTime = clamp(Number(value) || 0, 0, REEL_DURATION);
-    renderReel();
-  }
-
-  function setReelPlaying(playing) {
-    if (!reelDialog) return;
-    if (playing && reelTime >= REEL_DURATION) setReelTime(0);
-    reelPlaying = Boolean(playing && reelDialog.open);
-    cancelAnimationFrame(reelRaf);
-    reelRaf = 0;
-    reelLastTimestamp = 0;
-    reelDialog.classList.toggle('paused', !reelPlaying);
-    reelDialog.classList.toggle('is-finished', reelTime >= REEL_DURATION);
-    reelScreen?.classList.toggle('is-playing', reelPlaying);
-    if (reelPlay) {
-      reelPlay.innerHTML = icon(reelPlaying ? 'pause' : 'play');
-      reelPlay.setAttribute('aria-label', reelPlaying ? 'Пауза' : 'Продолжить шоурил');
-    }
-    if (reelBigPlay) reelBigPlay.setAttribute('aria-label', reelTime >= REEL_DURATION ? 'Смотреть шоурил ещё раз' : 'Запустить шоурил');
-    if (reelPlaying) reelRaf = requestAnimationFrame(tickReel);
-  }
-
-  function tickReel(timestamp) {
-    if (!reelPlaying || !reelDialog?.open) return;
-    if (reelLastTimestamp) {
-      const elapsed = Math.min((timestamp - reelLastTimestamp) / 1000, 0.1);
-      setReelTime(reelTime + elapsed);
-    }
-    reelLastTimestamp = timestamp;
-    if (reelTime >= REEL_DURATION) {
-      setReelPlaying(false);
-      return;
-    }
-    reelRaf = requestAnimationFrame(tickReel);
-  }
-
-  $$('.open-reel').forEach((button) => button.addEventListener('click', () => {
-    if (!reelDialog) return;
-    showDialog(reelDialog);
-    reelSceneIndex = -1;
-    setReelTime(0);
-    setReelPlaying(!reduceMotion);
+  deck.querySelectorAll('.tool').forEach((b) => b.addEventListener('click', () => {
+    tool = b.dataset.tool; deck.dataset.tool = tool;
+    $$('.tool', deck).forEach((x) => { const a = x === b; x.classList.toggle('active', a); x.setAttribute('aria-pressed', String(a)); });
   }));
-  reelPlay?.addEventListener('click', () => setReelPlaying(!reelPlaying));
-  reelBigPlay?.addEventListener('click', () => setReelPlaying(true));
-  $('.reel-restart')?.addEventListener('click', () => {
-    setReelTime(0);
-    setReelPlaying(true);
-  });
-  reelProgress?.addEventListener('input', () => {
-    setReelPlaying(false);
-    setReelTime(reelProgress.value);
-  });
-  reelDialog?.addEventListener('close', () => setReelPlaying(false));
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) setReelPlaying(false);
-  });
-  reduceMotionQuery.addEventListener('change', () => {
-    if (reduceMotion) setReelPlaying(false);
-    renderReel();
-  });
-  renderReel();
-  setReelPlaying(false);
+  $('#deck-reset').addEventListener('click', () => { buildDeck(); setPlayhead(24); });
 
-
-  /* FILTERS */
-  const filterButtons = $$('.filter');
-  const projectItems = $$('.project');
-  const projectGrid = $('.project-grid');
-  const filterEmpty = $('.filter-empty');
-  const filterStatus = document.createElement('p');
-  filterStatus.className = 'sr-only';
-  filterStatus.setAttribute('aria-live', 'polite');
-  $('.filter-bar')?.append(filterStatus);
-
-  function applyFilter(filter) {
-    let visibleCount = 0;
-    filterButtons.forEach((button) => {
-      const active = button.dataset.filter === filter;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
-    projectGrid?.classList.toggle('is-filtered', filter !== 'all');
-
-    projectItems.forEach((item, index) => {
-      const visible = filter === 'all' || item.dataset.category === filter;
-      item.hidden = !visible;
-      if (!visible) return;
-      visibleCount += 1;
-      item.classList.add('visible');
-      if (!reduceMotion && typeof item.animate === 'function') {
-        item.animate([
-          { opacity: 0, transform: 'translateY(14px)' },
-          { opacity: 1, transform: 'translateY(0)' }
-        ], { duration: 360, delay: index * 35, easing: 'ease-out' });
-      }
-    });
-    if (filterEmpty) filterEmpty.hidden = visibleCount > 0;
-    filterStatus.textContent = `Показано проектов: ${visibleCount}`;
-  }
-
-  filterButtons.forEach((button) => {
-    button.addEventListener('click', () => applyFilter(button.dataset.filter || 'all'));
+  tracksEl.addEventListener('pointermove', (e) => {
+    if (tool !== 'razor') return;
+    const r = tracksEl.getBoundingClientRect();
+    razorLine.style.left = (e.clientX - r.left) + 'px';
   });
 
-  /* TESTIMONIALS */
-  const quoteStage = $('.quote-stage');
-  const quoteLiveRegion = $('.quote-slides');
-  const quoteSlideItems = $$('.quote-slide');
-  const quoteDots = $$('.quote-dots button');
-  const quoteCount = $('.quote-count');
-  let quoteIndex = 0;
-  let quoteTimer = 0;
-  let quoteVisible = true;
-  let quoteSuspended = false;
-  let quoteTouchStart = null;
+  tracksEl.addEventListener('click', (e) => {
+    if (tool !== 'razor') return;
+    const clip = e.target.closest('.clip');
+    if (!clip) return;
+    const r = clip.getBoundingClientRect();
+    const frac = (e.clientX - r.left) / r.width;
+    if (frac < 0.1 || frac > 0.9) { say('Слишком близко к краю'); return; }
+    const l = parseFloat(clip.style.left), w = parseFloat(clip.style.width);
+    const w1 = w * frac, w2 = w - w1;
+    clip.style.width = w1 + '%';
+    const b = clip.cloneNode(false);
+    b.className = clip.className; b.textContent = clip.dataset.title; b.dataset.title = clip.dataset.title;
+    b.style.left = (l + w1) + '%'; b.style.width = w2 + '%';
+    clip.after(b);
+    [clip, b].forEach((c) => { c.classList.add('cut-flash'); setTimeout(() => c.classList.remove('cut-flash'), 400); });
+    cuts += 1; updateCuts();
+  });
 
-  function stopQuoteTimer() {
-    clearTimeout(quoteTimer);
-    quoteTimer = 0;
+  // перемещение клипов
+  let drag = null;
+  tracksEl.addEventListener('pointerdown', (e) => {
+    if (tool !== 'move') return;
+    const clip = e.target.closest('.clip');
+    if (!clip) return;
+    const track = clip.parentElement;
+    const tr = track.getBoundingClientRect();
+    drag = { clip, track, startX: e.clientX, startL: parseFloat(clip.style.left), w: parseFloat(clip.style.width), width: tr.width };
+    clip.classList.add('dragging');
+    clip.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  tracksEl.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = (e.clientX - drag.startX) / drag.width * 100;
+    drag.clip.style.left = clamp(drag.startL + dx, 0, 100 - drag.w) + '%';
+  });
+  const endDrag = () => { if (drag) { drag.clip.classList.remove('dragging'); drag = null; } };
+  tracksEl.addEventListener('pointerup', endDrag);
+  tracksEl.addEventListener('pointercancel', endDrag);
+
+  // перемотка
+  let scrub = false;
+  ruler.addEventListener('pointerdown', (e) => { scrub = true; ruler.setPointerCapture(e.pointerId); setPlayhead(pctOf(e.clientX, ruler)); });
+  ruler.addEventListener('pointermove', (e) => { if (scrub) setPlayhead(pctOf(e.clientX, ruler)); });
+  ruler.addEventListener('pointerup', () => { scrub = false; });
+  ruler.addEventListener('pointercancel', () => { scrub = false; });
+  ruler.tabIndex = 0;
+  ruler.setAttribute('role', 'slider');
+  ruler.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { setPlayhead(phPos - 2); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { setPlayhead(phPos + 2); e.preventDefault(); }
+  });
+
+  buildDeck(); setPlayhead(24);
+
+  /* ============================================================
+     РАБОТЫ: сетка, фильтр, плеер
+     ============================================================ */
+  const grid = $('#work-grid');
+  const empty = $('#empty');
+  const dlg = $('#work-dialog');
+  const stage = $('#wd-stage');
+
+  function mediaFor(w) {
+    if (w.poster) return `<img src="${w.poster}" alt="" loading="lazy">`;
+    if (w.src && /\.(mp4|webm|mov)(\?|$)/i.test(w.src)) return `<video src="${w.src}#t=0.5" muted playsinline preload="metadata"></video>`;
+    return `<div class="slot" style="--slot:${w.color}"><div class="slot-inner">${icon('star')}<b>${w.title}</b><small>${w.src ? 'нажми, чтобы смотреть' : 'здесь будет ваша работа'}</small></div></div>`;
   }
-
-  function scheduleQuoteTimer() {
-    stopQuoteTimer();
-    if (reduceMotion || quoteSuspended || quoteVisible === false || document.hidden || quoteSlideItems.length < 2) return;
-    quoteTimer = window.setTimeout(() => {
-      showQuote(quoteIndex + 1, false);
-    }, 7000);
+  function renderWorks() {
+    grid.innerHTML = WORKS.map((w, i) => `
+      <article class="work ${w.size || ''}" data-cat="${w.cat}">
+        <button type="button" class="work-open" data-i="${i}" aria-label="Открыть: ${w.title}">
+          <div class="work-media"><span class="work-no">WC—${pad(i + 1, 3)}</span>${mediaFor(w)}<span class="work-play">${icon('play')}</span></div>
+          <div class="work-info"><div><h3>${w.title}</h3><p>${w.type}</p></div><span>${w.len} / ${w.year}</span></div>
+        </button>
+      </article>`).join('');
   }
+  renderWorks();
 
-  function showQuote(nextIndex, userInitiated = true) {
-    if (!quoteSlideItems.length) return;
-    quoteIndex = (nextIndex + quoteSlideItems.length) % quoteSlideItems.length;
-    if (quoteLiveRegion) quoteLiveRegion.setAttribute('aria-live', userInitiated ? 'polite' : 'off');
-    quoteSlideItems.forEach((slide, index) => {
-      const active = index === quoteIndex;
-      slide.hidden = !active;
-      slide.classList.toggle('active', active);
-      slide.classList.remove('is-entering');
-      if (active && userInitiated && !reduceMotion) {
-        requestAnimationFrame(() => slide.classList.add('is-entering'));
-      }
-    });
-    quoteDots.forEach((dot, index) => {
-      const active = index === quoteIndex;
-      dot.classList.toggle('active', active);
-      dot.setAttribute('aria-pressed', String(active));
-    });
-    if (quoteCount) quoteCount.textContent = `${pad(quoteIndex + 1)} / ${pad(quoteSlideItems.length)}`;
-    scheduleQuoteTimer();
-  }
+  // 3D-наклон карточек на мыши
+  grid.addEventListener('pointermove', (e) => {
+    if (mq.matches || e.pointerType !== 'mouse') return;
+    const m = e.target.closest('.work-media');
+    if (!m) return;
+    const r = m.getBoundingClientRect();
+    m.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 8 + 'deg');
+    m.style.setProperty('--rx', -((e.clientY - r.top) / r.height - .5) * 6 + 'deg');
+  });
+  grid.addEventListener('pointerout', (e) => {
+    const m = e.target.closest?.('.work-media');
+    if (m) { m.style.setProperty('--rx', '0deg'); m.style.setProperty('--ry', '0deg'); }
+  });
 
-  if (quoteStage) {
-    quoteStage.tabIndex = 0;
-    quoteStage.setAttribute('role', 'group');
-    quoteStage.setAttribute('aria-roledescription', 'карусель');
-    quoteStage.setAttribute('aria-label', 'Отзывы клиентов. Используйте стрелки влево и вправо.');
-    quoteStage.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        event.preventDefault();
-        showQuote(quoteIndex + (event.key === 'ArrowRight' ? 1 : -1));
-      }
+  const filters = $$('.filter');
+  filters.forEach((b) => b.addEventListener('click', () => {
+    const f = b.dataset.filter; let n = 0;
+    filters.forEach((x) => { const a = x === b; x.classList.toggle('active', a); x.setAttribute('aria-pressed', String(a)); });
+    $$('.work', grid).forEach((w) => {
+      const show = f === 'all' || w.dataset.cat === f;
+      w.hidden = !show; if (show) { n++; w.classList.add('visible'); }
     });
-    quoteStage.addEventListener('pointerenter', () => {
-      quoteSuspended = true;
-      stopQuoteTimer();
-    });
-    quoteStage.addEventListener('pointerleave', () => {
-      quoteSuspended = false;
-      scheduleQuoteTimer();
-    });
-    quoteStage.addEventListener('focusin', () => {
-      quoteSuspended = true;
-      stopQuoteTimer();
-    });
-    quoteStage.addEventListener('focusout', (event) => {
-      if (quoteStage.contains(event.relatedTarget)) return;
-      quoteSuspended = false;
-      scheduleQuoteTimer();
-    });
-    quoteStage.addEventListener('pointerdown', (event) => {
-      if (event.pointerType !== 'mouse') quoteTouchStart = event.clientX;
-    });
-    quoteStage.addEventListener('pointerup', (event) => {
-      if (quoteTouchStart === null) return;
-      const distance = event.clientX - quoteTouchStart;
-      quoteTouchStart = null;
-      if (Math.abs(distance) > 45) showQuote(quoteIndex + (distance < 0 ? 1 : -1));
-    });
-    quoteStage.addEventListener('pointercancel', () => { quoteTouchStart = null; });
-  }
+    empty.hidden = n > 0;
+  }));
 
-  $('.quote-prev')?.addEventListener('click', () => showQuote(quoteIndex - 1));
-  $('.quote-next')?.addEventListener('click', () => showQuote(quoteIndex + 1));
-  quoteDots.forEach((dot) => dot.addEventListener('click', () => showQuote(Number(dot.dataset.slide))));
-  document.addEventListener('visibilitychange', scheduleQuoteTimer);
-  reduceMotionQuery.addEventListener('change', scheduleQuoteTimer);
-  if ('IntersectionObserver' in window && quoteStage) {
-    const quoteObserver = new IntersectionObserver(([entry]) => {
-      quoteVisible = entry.isIntersecting;
-      scheduleQuoteTimer();
-    }, { threshold: 0.2 });
-    quoteObserver.observe(quoteStage);
-  }
-  showQuote(0, false);
-
-
-  /* BRIEF AND CLIPBOARD */
-  const CONTACT_EMAIL = 'howdy@wildcut.studio';
-  const briefForm = $('#brief-form');
-  const briefResult = $('#brief-result');
-  const briefPreview = $('#brief-preview');
-  const emailBrief = $('.email-brief');
-  const toast = $('.toast');
-  let briefText = '';
-  let toastTimer = 0;
-
-  function showToast(message, isError = false) {
-    if (!toast) return;
-    clearTimeout(toastTimer);
-    $('span', toast).textContent = message;
-    $('use', toast)?.setAttribute('href', isError ? '#icon-close' : '#icon-check');
-    toast.classList.toggle('is-error', isError);
-    toast.hidden = false;
-    if (!reduceMotion && typeof toast.animate === 'function') {
-      toast.animate([
-        { opacity: 0, transform: 'translate(-50%, 10px)' },
-        { opacity: 1, transform: 'translate(-50%, 0)' }
-      ], { duration: 220, easing: 'ease-out' });
+  function openWork(i) {
+    const w = WORKS[i]; if (!w) return;
+    let html;
+    if (!w.src) {
+      html = `<div class="slot" style="--slot:${w.color}"><div class="slot-inner">${icon('star')}<b>${w.title}</b><small>видео пока не добавлено</small></div></div>`;
+    } else if (/youtube\.com\/embed|player\.vimeo\.com|rutube\.ru\/play\/embed/i.test(w.src)) {
+      html = `<iframe src="${w.src}" title="${w.title}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    } else {
+      html = `<video src="${w.src}" ${w.poster ? `poster="${w.poster}"` : ''} controls autoplay playsinline></video>`;
     }
-    toastTimer = window.setTimeout(() => { toast.hidden = true; }, 3200);
+    stage.innerHTML = html;
+    $('#wd-meta').textContent = `WC—${pad(i + 1, 3)} · ${w.type} · ${w.year}`;
+    $('#wd-title').textContent = w.title;
+    $('#wd-text').textContent = w.text || '';
+    dlg.showModal(); document.body.classList.add('lock');
   }
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('.work-open'); if (b) openWork(Number(b.dataset.i));
+  });
+  dlg.addEventListener('close', () => { stage.innerHTML = ''; document.body.classList.remove('lock'); });
+  $('.dlg-close', dlg).addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+  });
 
-  function legacyCopy(text) {
-    const field = document.createElement('textarea');
-    field.value = text;
-    field.readOnly = true;
-    field.setAttribute('aria-hidden', 'true');
-    Object.assign(field.style, { position: 'fixed', left: '-9999px', top: '0', opacity: '0' });
-    document.body.append(field);
-    field.focus();
-    field.select();
-    field.setSelectionRange(0, field.value.length);
-    let copied = false;
-    try { copied = document.execCommand('copy'); } catch (_) { copied = false; }
-    field.remove();
-    return copied;
+  /* ============================================================
+     ДУЭЛЬ НА ТАЙМКОДЕ
+     ============================================================ */
+  const pad2 = $('#duel-pad'), dTitle = $('#duel-title'), dSub = $('#duel-sub'), dBest = $('#duel-best');
+  let dTimer = 0, dStart = 0, best = null;
+  try { const s = Number(localStorage.getItem('wildcut-duel')); if (s > 0) best = s; } catch (_) {}
+  if (best) dBest.textContent = `${best} мс`;
+
+  function setDuel(state, title, sub) { pad2.dataset.state = state; dTitle.textContent = title; dSub.textContent = sub; }
+  function verdict(ms) {
+    if (ms < 200) return 'Быстрее Билли Кида!';
+    if (ms < 300) return 'Рука твёрдая.';
+    if (ms < 450) return 'Неплохо для монтажёра.';
+    return 'Кофе ещё не подействовал?';
   }
+  pad2.addEventListener('click', () => {
+    const s = pad2.dataset.state;
+    if (s === 'idle' || s === 'result' || s === 'early') {
+      setDuel('wait', 'ЖДИ…', 'не торопись');
+      dTimer = setTimeout(() => { dStart = performance.now(); setDuel('go', 'ПЛИ!', 'жми сейчас!'); }, 1200 + Math.random() * 2800);
+    } else if (s === 'wait') {
+      clearTimeout(dTimer);
+      setDuel('early', 'РАНОВАТО!', 'нажми, чтобы повторить');
+    } else if (s === 'go') {
+      const ms = Math.round(performance.now() - dStart);
+      let note = '';
+      if (!best || ms < best) { best = ms; dBest.textContent = `${ms} мс`; note = ' · новый рекорд'; try { localStorage.setItem('wildcut-duel', String(ms)); } catch (_) {} }
+      setDuel('result', `${ms} МС`, verdict(ms) + note + ' · ещё раз?');
+    }
+  });
 
-  async function copyText(text, successMessage) {
-    let copied = false;
+  /* ============================================================
+     WANTED: качается на гвозде
+     ============================================================ */
+  const wanted = $('#wanted');
+  wanted.addEventListener('click', () => {
+    wanted.classList.remove('swing'); void wanted.offsetWidth; wanted.classList.add('swing');
+  });
+  wanted.addEventListener('animationend', () => wanted.classList.remove('swing'));
+
+  /* ============================================================
+     РЕЖИМ СТРЕЛЬБЫ: клик оставляет пулевое отверстие
+     ============================================================ */
+  const shootBtn = $('#shoot-toggle');
+  const holes = $('#holes');
+  let shoot = false, ac = null;
+  function bang() {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const len = ac.sampleRate * 0.18, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      const src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 1800; g.gain.value = 0.35;
+      src.buffer = buf; src.connect(f).connect(g).connect(ac.destination); src.start();
+    } catch (_) { /* звук необязателен */ }
+  }
+  shootBtn.addEventListener('click', () => {
+    shoot = !shoot;
+    shootBtn.setAttribute('aria-pressed', String(shoot));
+    document.body.classList.toggle('shoot-mode', shoot);
+    if (shoot) say('Режим стрельбы включён. Клик — выстрел. Всё ещё можно жать кнопки.');
+    else holes.replaceChildren();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!shoot || e.target.closest('.shoot-toggle')) return;
+    const h = document.createElement('i');
+    h.className = 'hole';
+    h.style.left = e.clientX + 'px'; h.style.top = e.clientY + 'px';
+    holes.append(h);
+    if (holes.children.length > 40) holes.firstChild.remove();
+    bang();
+  }, true);
+
+  /* ============================================================
+     Перекати-поле: катится по экрану, когда вы возвращаетесь на вкладку
+     и по клику на коня в верхней полосе
+     ============================================================ */
+  const tumble = $('#tumble');
+  function rollTumble() {
+    if (mq.matches || !tumble || tumble.classList.contains('roll')) return;
+    tumble.classList.add('roll');
+    setTimeout(() => tumble.classList.remove('roll'), 7200);
+  }
+  setTimeout(rollTumble, 6000);
+  $('.strip')?.addEventListener('click', rollTumble);
+  let lastRoll = 0;
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    if (Math.abs(y - lastRoll) > 2200) { lastRoll = y; rollTumble(); }
+  }, { passive: true });
+
+  /* ============================================================
+     КОНТАКТЫ
+     ============================================================ */
+  async function copy(text) {
     if (navigator.clipboard && window.isSecureContext) {
-      try {
-        await navigator.clipboard.writeText(text);
-        copied = true;
-      } catch (_) { /* Use the legacy path below. */ }
+      try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
     }
-    if (!copied) copied = legacyCopy(text);
-    showToast(copied ? successMessage : 'Не удалось скопировать. Выделите текст вручную.', !copied);
-    return copied;
+    const f = document.createElement('textarea');
+    f.value = text; f.readOnly = true;
+    Object.assign(f.style, { position: 'fixed', left: '-9999px', opacity: '0' });
+    document.body.append(f); f.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+    f.remove(); return ok;
   }
-
-  $('.copy-email')?.addEventListener('click', () => copyText(CONTACT_EMAIL, 'Почта скопирована'));
-  $('.copy-brief')?.addEventListener('click', () => {
-    if (briefText) copyText(briefText, 'Бриф скопирован');
+  const mailLink = $('#mail-link');
+  if (mailLink) { mailLink.textContent = CONTACT_EMAIL; mailLink.href = `mailto:${CONTACT_EMAIL}`; }
+  $('#copy-mail')?.addEventListener('click', async () => {
+    say(await copy(CONTACT_EMAIL) ? 'Почта скопирована' : 'Не удалось скопировать', false);
   });
 
-  function goToBrief(service, message = '') {
-    if (!briefForm) return;
-    closeMenu(true);
-    const projectField = briefForm.elements.namedItem('project');
-    const messageField = briefForm.elements.namedItem('message');
-    if (projectField && $$('option', projectField).some((option) => option.value === service)) {
-      projectField.value = service;
-    }
-    if (messageField && message) messageField.value = message;
-    if (briefResult) briefResult.hidden = true;
-    briefText = '';
-    briefForm.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
-    briefForm.classList.remove('is-prefilled');
-    requestAnimationFrame(() => briefForm.classList.add('is-prefilled'));
-    window.setTimeout(() => projectField?.focus({ preventScroll: true }), reduceMotion ? 0 : 450);
-  }
-
-  $$('.service-select').forEach((button) => {
-    button.addEventListener('click', () => {
-      const service = button.dataset.service || 'Другое / пока не знаю';
-      goToBrief(service, `Интересует формат «${service}». Хочу обсудить задачу, сроки и стоимость.`);
+  const form = $('#brief'), formErr = $('#form-error');
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = form.elements;
+    const name = f.name.value.trim(), contact = f.contact.value.trim(), msg = f.message.value.trim();
+    let bad = null;
+    [['name', 2], ['contact', 4], ['message', 10]].forEach(([k, min]) => {
+      const el = f[k], ok = el.value.trim().length >= min;
+      el.classList.toggle('invalid', !ok);
+      if (!ok && !bad) bad = el;
     });
-  });
-
-  function invalidateBrief() {
-    briefText = '';
-    if (briefResult) briefResult.hidden = true;
-  }
-
-  briefForm?.addEventListener('input', invalidateBrief);
-  briefForm?.addEventListener('change', invalidateBrief);
-  briefForm?.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!briefForm.checkValidity()) {
-      briefForm.reportValidity();
-      return;
+    if (bad) {
+      formErr.textContent = 'Заполните все поля: имя, контакт и пару слов о задаче.';
+      formErr.hidden = false; bad.focus(); return;
     }
-
-    const data = Object.fromEntries(new FormData(briefForm).entries());
-    const name = String(data.name).trim();
-    const contact = String(data.contact).trim();
-    const project = String(data.project).trim();
-    const budget = String(data.budget).trim();
-    const message = String(data.message).trim();
-    briefText = [
-      'Здравствуйте, Алекс!',
-      '',
-      `Меня зовут ${name}.`,
-      `Контакт для связи: ${contact}`,
-      `Формат проекта: ${project}`,
-      `Ориентир по бюджету: ${budget}`,
-      '',
-      'О задаче:',
-      message,
-      '',
-      '— Бриф подготовлен на сайте WILD CUT'
-    ].join('\n');
-
-    if (briefPreview) briefPreview.textContent = briefText;
-    if (emailBrief) {
-      const subject = `Новый проект: ${project} — ${name}`;
-      emailBrief.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(briefText)}`;
-    }
-    if (briefResult) {
-      briefResult.hidden = false;
-      requestAnimationFrame(() => briefResult.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }));
-    }
-    showToast('Бриф готов — проверьте текст перед отправкой');
+    formErr.hidden = true;
+    const body = `Здравствуйте, Алекс!\n\nМеня зовут ${name}.\nКонтакт: ${contact}\n\n${msg}`;
+    location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Новый проект — ' + name)}&body=${encodeURIComponent(body)}`;
+    say('Открываю почтовую программу…');
   });
+  form?.addEventListener('input', (e) => { e.target.classList?.remove('invalid'); formErr.hidden = true; });
 
-  /* SMALL DETAILS */
-  const currentYear = $('#current-year');
-  if (currentYear) currentYear.textContent = String(new Date().getFullYear());
-
-  const moscowTime = $('#moscow-time');
-  let moscowFormatter = null;
-  try {
-    moscowFormatter = new Intl.DateTimeFormat('ru-RU', {
-      timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit', hour12: false
-    });
-  } catch (_) { /* A UTC+3 fallback is used below. */ }
-
-  function updateMoscowTime() {
-    if (!moscowTime) return;
-    const now = new Date();
-    const value = moscowFormatter
-      ? moscowFormatter.format(now)
-      : new Date(now.getTime() + 3 * 60 * 60 * 1000).toISOString().slice(11, 16);
-    moscowTime.textContent = value;
-    moscowTime.setAttribute('aria-label', `Московское время ${value}`);
-  }
-
-  updateMoscowTime();
-  window.setInterval(updateMoscowTime, 30000);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) updateMoscowTime();
-  });
-
-  const heroVisual = $('.hero-visual');
-  const precisePointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
-
-  function resetPosterTilt() {
-    if (!heroVisual) return;
-    heroVisual.classList.remove('is-tilting');
-    heroVisual.style.setProperty('--tilt-x', '0deg');
-    heroVisual.style.setProperty('--tilt-y', '0deg');
-  }
-
-  heroVisual?.addEventListener('pointerenter', () => {
-    if (!reduceMotion && precisePointerQuery.matches) heroVisual.classList.add('is-tilting');
-  });
-  heroVisual?.addEventListener('pointermove', (event) => {
-    if (reduceMotion || !precisePointerQuery.matches) return;
-    const rect = heroVisual.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const x = clamp((event.clientX - rect.left) / rect.width - 0.5, -0.5, 0.5);
-    const y = clamp((event.clientY - rect.top) / rect.height - 0.5, -0.5, 0.5);
-    heroVisual.style.setProperty('--tilt-x', `${(-y * 4).toFixed(2)}deg`);
-    heroVisual.style.setProperty('--tilt-y', `${(x * 5).toFixed(2)}deg`);
-  });
-  heroVisual?.addEventListener('pointerleave', resetPosterTilt);
-  precisePointerQuery.addEventListener('change', resetPosterTilt);
-  reduceMotionQuery.addEventListener('change', resetPosterTilt);
+  setupReveal();
 })();
