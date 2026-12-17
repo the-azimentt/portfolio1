@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WILD CUT — портфолио видеомонтажёра Алекса Вейда. Реклама, клипы и истории с точным ритмом.">
+  <meta name="theme-color" content="#f1eadb">
+  <meta name="color-scheme" content="light dark">
+  <title>WILD CUT — монтаж с характером</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%2327221c'/%3E%3Cpath d='M50 8 59 34 82 19 68 42 92 50 68 58 82 81 59 66 50 92 41 66 18 81 32 58 8 50 32 42 18 19 41 34Z' fill='%23d5a34e'/%3E%3Ccircle cx='50' cy='50' r='11' fill='%2327221c'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Rye&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var saved = localStorage.getItem('wildcut-theme');
+        theme = saved === 'dark' || saved === 'light' ? saved :
+          (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (_) {}
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.classList.add('js');
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-star" viewBox="0 0 100 100"><path d="M50 3 60 31 85 15 70 40 98 50 70 60 85 85 60 69 50 98 40 69 15 85 30 60 2 50 30 40 15 15 40 31Z" fill="currentColor"/><circle cx="50" cy="50" r="12" fill="var(--paper)"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z" fill="currentColor"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 8V4H5v12h3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-revolver" viewBox="0 0 100 60"><path d="M8 16h57l13 8-4 9H54l-6 5-2 15H29l5-20H20L8 25Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="48" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="4"/><path d="M65 16v17M17 10h35M47 34c8 2 9 8 4 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <div class="scroll-progress" aria-hidden="true"><span></span><svg><use href="#i-star"/></svg></div>
+
+  <div class="strip" aria-hidden="true">
+    <span>НЕЗАВИСИМЫЙ ВИДЕОМОНТАЖЁР</span>
+    <div class="horse-track"><svg class="horse" viewBox="0 0 140 70"><g fill="currentColor"><path d="M33 30c9-10 30-12 48-5l12-13 5-10 8 5 15 5 7 10-8 4-13-5-9 13-7 13H48l-17-7-12 5-10-5 17-4Z"/><path d="m28 29-13-9-9 2 11 5-10 5 18 2Z"/></g><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path class="leg l1" d="m48 43-12 13-16 2"/><path class="leg l2" d="m57 45 5 12-10 9"/><path class="leg l3" d="m84 43 13 10 16-2"/><path class="leg l4" d="m91 39 8 14-2 12"/></g></svg></div>
+    <span class="strip-clock">МОСКВА · <b id="msk">--:--</b></span>
+  </div>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="WILD CUT — наверх"><svg class="brand-star"><use href="#i-star"/></svg><span>WILD CUT<small>EDITING CO.</small></span></a>
+    <nav class="nav" aria-label="Навигация"><a href="#works">Работы</a><a href="#about">Обо мне</a><a href="#contact">Связь</a></nav>
+    <div class="head-actions">
+      <button class="shoot-toggle" id="shoot-toggle" type="button" aria-pressed="false" title="Режим стрельбы: клик оставляет дырку от пули">
+        <span class="drum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="shoot-label">Огонь</span>
+      </button>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Сменить тему"><svg class="t-sun"><use href="#i-sun"/></svg><svg class="t-moon"><use href="#i-moon"/></svg></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div class="hero-scene" aria-hidden="true">
+        <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
+          <g class="layer l-sun"><circle cx="1010" cy="250" r="150"/></g>
+          <g class="layer l-far"><path d="M0 330 120 270l90 40 100-90 110 80 90-50 130 90 120-70 140 80 110-60 150 90 170-70v230H0Z"/></g>
+          <g class="layer l-mid"><path d="M0 410 160 350l110 50 120-60 130 60 160-40 140 50 170-60 130 50 140-30 180 40v160H0Z"/></g>
+          <g class="layer l-near"><path d="M0 470c180-30 300 10 480-8 190-20 330 14 520-6 160-16 290 0 440 12v72H0Z"/>
+            <g class="cactus"><rect x="190" y="360" width="26" height="130" rx="13"/><rect x="152" y="396" width="14" height="46" rx="7"/><rect x="152" y="430" width="52" height="14" rx="7"/><rect x="238" y="378" width="14" height="46" rx="7"/><rect x="202" y="412" width="50" height="14" rx="7"/></g>
+            <g class="cactus"><rect x="1210" y="390" width="22" height="100" rx="11"/><rect x="1180" y="420" width="12" height="38" rx="6"/><rect x="1180" y="448" width="42" height="12" rx="6"/></g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="hero-copy">
+        <p class="eyebrow"><span>Видеомонтаж</span><span>Цвет</span><span>Звук</span></p>
+        <h1>МОНТАЖ<br><span>С ХАРАКТЕРОМ</span><b>.</b></h1>
+        <p class="hero-intro">Я Алекс Вейд. Превращаю исходники в кино, которое не хочется промотать.</p>
+        <div class="hero-cta">
+          <a class="btn" href="#works">Смотреть работы <svg><use href="#i-arrow"/></svg></a>
+          <a class="link" href="#contact">Написать мне</a>
+        </div>
+        <dl class="stats">
+          <div><dt data-count="7">0</dt><dd>лет в монтаже</dd></div>
+          <div><dt data-count="120" data-suffix="+">0</dt><dd>проектов</dd></div>
+          <div><dt data-count="12">0</dt><dd>стран</dd></div>
+        </dl>
+      </div>
+
+      <div class="deck" id="deck" data-tool="razor">
+        <div class="deck-bar">
+          <span class="deck-title">СТОЛ МОНТАЖА <small>попробуй сам</small></span>
+          <div class="deck-tools" role="group" aria-label="Инструменты">
+            <button type="button" class="tool active" data-tool="razor" aria-pressed="true">✂ Нож</button>
+            <button type="button" class="tool" data-tool="move" aria-pressed="false">✋ Двигать</button>
+            <button type="button" class="tool-reset" id="deck-reset" aria-label="Сбросить стол">↺</button>
+          </div>
+        </div>
+        <div class="ruler" id="ruler" aria-label="Линейка времени. Тяните для перемотки"><i class="playhead" id="playhead"></i></div>
+        <div class="tracks" id="tracks"><i class="razor-line" id="razor-line"></i></div>
+        <div class="deck-foot"><span id="timecode">00:00:00</span><span id="cuts">Резов: 0</span></div>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>МОНТАЖ <i>✦</i> ЦВЕТ <i>✦</i> МОУШН <i>✦</i> ЗВУК <i>✦</i> МОНТАЖ <i>✦</i> ЦВЕТ <i>✦</i> МОУШН <i>✦</i> ЗВУК <i>✦</i></span><span>МОНТАЖ <i>✦</i> ЦВЕТ <i>✦</i> МОУШН <i>✦</i> ЗВУК <i>✦</i> МОНТАЖ <i>✦</i> ЦВЕТ <i>✦</i> МОУШН <i>✦</i> ЗВУК <i>✦</i></span></div></div>
+
+    <!-- WORKS -->
+    <section class="works section" id="works">
+      <div class="heading"><p class="kicker">01 / РАБОТЫ</p><h2>КАДРЫ, КОТОРЫЕ<br><em>ГОВОРЯТ САМИ.</em></h2></div>
+      <div class="filters" role="group" aria-label="Фильтр работ">
+        <button type="button" class="filter active" data-filter="all" aria-pressed="true">Все</button>
+        <button type="button" class="filter" data-filter="ad" aria-pressed="false">Реклама</button>
+        <button type="button" class="filter" data-filter="clip" aria-pressed="false">Клипы</button>
+        <button type="button" class="filter" data-filter="story" aria-pressed="false">Истории</button>
+      </div>
+      <div class="work-grid" id="work-grid"></div>
+      <p class="empty" id="empty" hidden>В этой части прерии пока пусто.</p>
+    </section>
+
+    <!-- DUEL -->
+    <section class="duel" aria-label="Игра: дуэль на таймкоде">
+      <div class="duel-inner section">
+        <div class="duel-copy">
+          <p class="kicker light">ПАУЗА НА ПЕРЕКУР</p>
+          <h2>ДУЭЛЬ<br><em>НА ТАЙМКОДЕ.</em></h2>
+          <p>Дождись «ПЛИ!» и жми. Монтажёр без реакции — не монтажёр.</p>
+          <p class="duel-best">Рекорд: <b id="duel-best">—</b></p>
+        </div>
+        <button class="duel-pad" id="duel-pad" type="button" data-state="idle" aria-live="polite">
+          <span class="duel-sun" aria-hidden="true"></span>
+          <strong id="duel-title">НАЖМИ, ЧТОБЫ НАЧАТЬ</strong>
+          <small id="duel-sub">жди сигнала</small>
+        </button>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="about section" id="about">
+      <div class="wanted-wrap">
+        <button class="wanted" id="wanted" type="button" aria-label="Постер Wanted. Нажми, чтобы раскачать">
+          <span class="nail" aria-hidden="true"></span>
+          <span class="wanted-top">WANTED</span>
+          <span class="wanted-sub">ЗА ОСОБО ЦЕПКИЙ МОНТАЖ</span>
+          <svg viewBox="0 0 430 360" role="img" aria-label="Рисованный портрет Алекса Вейда в ковбойской шляпе"><rect x="20" y="20" width="390" height="320" fill="#cba774"/><circle cx="218" cy="190" r="139" fill="none" stroke="#5b3a29" stroke-width="2"/><g stroke="#5b3a29" opacity=".3"><path d="M20 74h390M20 99h390M20 124h390M20 149h390M20 174h390M20 199h390M20 224h390M20 249h390M20 274h390M20 299h390"/></g><path d="M100 348c5-93 50-124 109-126 83-3 125 44 132 126Z" fill="#4a3428"/><path d="m175 210 1 53 41 43 42-43-4-62Z" fill="#d5ad79"/><path d="M154 126c0-50 114-60 124-2l-12 88-46 44-45-30-19-54Z" fill="#d5ad79"/><path d="m156 137 14-19 12 63 12 6-10 22-20-32m103-41-14-18-8 61-12 9 9 20 18-29" fill="#4b3327"/><path d="m176 192 44 64 44-65-10 65-35 23-38-27Z" fill="#4b3327"/><path d="M198 171h14m26 0h14" stroke="#3f2e25" stroke-width="6" stroke-linecap="round"/><path d="m226 167-7 28 13 2m-27 20 24 4 22-7" fill="none" stroke="#80583b" stroke-width="3"/><path d="m126 109 30-30 17-61h88l20 62 34 29c-39 27-157 30-189 0Z" fill="#3e3028"/><path d="M172 80h111l7 24c-48 14-94 12-134 0Z" fill="#b45a3b"/><path d="M113 298 83 348h260l-35-57-45-26-43 41-45-41Z" fill="#5b4332"/><path d="m175 265 45 41-25 24-38-52m106-13-43 41 26 24 35-52" fill="#c5a273"/><path d="m213 310 7 12-7 26h-12l4-27-8-11Z" fill="#b45134"/></svg>
+          <span class="wanted-name">АЛЕКС «WILD CUT» ВЕЙД</span>
+          <span class="wanted-reward">НАГРАДА: <strong>120+ ПРОЕКТОВ</strong></span>
+        </button>
+      </div>
+      <div class="about-copy">
+        <p class="kicker">02 / ОБО МНЕ</p>
+        <h2>СПОКОЙНЫЙ<br>В ДИАЛОГЕ.<br><em>ДИКИЙ В РИТМЕ.</em></h2>
+        <p class="lead">Монтаж — это поиск <strong>одной точной секунды</strong>, в которую зритель поверит.</p>
+        <ul class="tools" aria-label="Инструменты">
+          <li><b>Pr</b> Premiere Pro</li>
+          <li><b>Ae</b> After Effects</li>
+          <li><b>DR</b> DaVinci Resolve</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="contact" id="contact">
+      <div class="contact-inner section">
+        <div class="contact-copy">
+          <p class="kicker light">03 / СВЯЗЬ</p>
+          <h2>ЕСТЬ ИСХОДНИКИ?<br><em>БУДЕТ КИНО.</em></h2>
+          <div class="mail">
+            <a id="mail-link" href="mailto:howdy@wildcut.studio">howdy@wildcut.studio</a>
+            <button class="copy-btn" id="copy-mail" type="button" aria-label="Скопировать почту"><svg><use href="#i-copy"/></svg></button>
+          </div>
+          <p class="avail"><i></i> Открыт для проектов · отвечаю за один рабочий день</p>
+        </div>
+        <form class="brief" id="brief" novalidate>
+          <label>Как вас зовут?<input type="text" name="name" autocomplete="name" placeholder="Джо" required minlength="2"></label>
+          <label>Почта или Telegram<input type="text" name="contact" autocomplete="email" placeholder="you@email.com / @username" required minlength="4"></label>
+          <label>О задаче<textarea name="message" rows="3" placeholder="Что за проект и когда нужен результат?" required minlength="10"></textarea></label>
+          <button class="btn btn-submit" type="submit">Отправить письмо <svg><use href="#i-arrow"/></svg></button>
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="#top"><svg class="brand-star"><use href="#i-star"/></svg><span>WILD CUT<small>EDITING CO.</small></span></a>
+    <p>© <span id="year">2026</span> Алекс Вейд · сделано с ритмом и порохом</p>
+    <a class="back-top" href="#top" aria-label="Наверх"><svg><use href="#i-revolver"/></svg><span>НАВЕРХ ↑</span></a>
+  </footer>
+
+  <!-- Player / placeholder dialog -->
+  <dialog class="work-dialog" id="work-dialog" aria-labelledby="wd-title">
+    <button class="dlg-close" type="button" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button>
+    <div class="wd-stage" id="wd-stage"></div>
+    <div class="wd-info"><div><p class="kicker" id="wd-meta"></p><h3 id="wd-title"></h3></div><p id="wd-text"></p></div>
+  </dialog>
+
+  <div class="tumble" id="tumble" aria-hidden="true"><svg viewBox="0 0 60 60"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="30" cy="30" r="22"/><path d="M12 22c10 4 26 4 36 0M10 34c12-5 28-5 40 0M20 10c-3 14 0 30 8 40M40 10c3 14 0 30-8 40M30 8c-5 14-5 30 0 44"/></g></svg></div>
+  <div id="holes" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden><svg><use href="#i-check"/></svg><span></span></div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
